@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json.schemastore.org/base.json",
+  "version": 1,
+  "description": "Apex OS vertical-slice architecture dependency boundaries. Consumed by scripts/architecture/validate-boundaries.mjs. Phase 0: enforcement covers only the new architecture roots; frontend/, backend/ and e2e/ are legacy-active and enter enforcement as their modules migrate.",
+  "documentation": "docs/architecture/PUBLIC_API_CONVENTIONS.md",
+
+  "enforcedRoots": ["apps", "platforms", "database", "shared"],
+
+  "legacyActiveRoots": {
+    "roots": ["frontend", "backend", "e2e"],
+    "enforced": false,
+    "reason": "These are the live application roots serving production. They are excluded from enforcement until their modules migrate, per Phase 0 scope."
+  },
+
+  "platforms": ["core", "workforce", "operations", "intelligence", "business", "system"],
+
+  "componentAliases": {
+    "description": "Short public aliases for migrated components, mirroring frontend/tsconfig.json paths. Declared here so the validator RESOLVES them instead of treating them as bare packages — otherwise an import reaching into a component's internals through its alias would be invisible to the rules below. Each alias must address a component root, or a declared public subpath listed in publicSubpaths.",
+    "@apex/sales-crm-leads": "platforms/business/sales-crm/leads",
+    "@apex/sales-crm-shared": "platforms/business/sales-crm/shared",
+    "@apex/sales-crm-shared/styles": "platforms/business/sales-crm/shared/frontend/styles",
+    "@apex/sales-crm-shared/components": "platforms/business/sales-crm/shared/frontend/components",
+    "@apex/sales-crm-shared/lib": "platforms/business/sales-crm/shared/frontend/lib",
+    "@apex/sales-crm-dashboard": "platforms/business/sales-crm/dashboard",
+    "@apex/sales-crm-analytics": "platforms/business/sales-crm/analytics",
+    "@apex/sales-crm-database": "platforms/business/sales-crm/database",
+    "@apex/sales-crm-settings": "platforms/business/sales-crm/settings",
+    "@apex/sales-crm-shell": "platforms/business/sales-crm/shell",
+    "@apex/sales-crm-shell/components": "platforms/business/sales-crm/shell/frontend/components",
+    "@apex/sales-crm-shared/api": "platforms/business/sales-crm/shared/frontend/api",
+    "@apex/shared-auth": "shared/auth",
+    "@apex/shared-remediation": "shared/remediation",
+    "@apex/shared-remediation/api": "shared/remediation/frontend/remediation-api",
+    "@apex/apps-web/components": "apps/web/components",
+    "@apex/operations-projects": "platforms/operations/projects/project-management",
+    "@apex/operations-projects/api": "platforms/operations/projects/project-management/frontend/api",
+    "@apex/operations-projects/screens": "platforms/operations/projects/project-management/frontend/screens",
+    "@apex/operations-tickets-sla": "platforms/operations/tickets/sla",
+    "@apex/operations-tickets-sla/components": "platforms/operations/tickets/sla/frontend/components",
+    "@apex/operations-tickets-lifecycle": "platforms/operations/tickets/lifecycle",
+    "@apex/operations-tickets-lifecycle/api": "platforms/operations/tickets/lifecycle/frontend/api",
+    "@apex/operations-tickets-lifecycle/components": "platforms/operations/tickets/lifecycle/frontend/components",
+    "@apex/operations-tickets-lifecycle/screens": "platforms/operations/tickets/lifecycle/frontend/screens",
+    "@apex/operations-tickets-lifecycle/shared": "platforms/operations/tickets/lifecycle/shared",
+    "@apex/intelligence-dashboard": "platforms/intelligence/dashboard/overview",
+    "@apex/intelligence-dashboard/api": "platforms/intelligence/dashboard/overview/frontend/api",
+    "@apex/intelligence-analytics": "platforms/intelligence/analytics/overview",
+    "@apex/intelligence-analytics/api": "platforms/intelligence/analytics/overview/frontend/api",
+    "@apex/shared-ui": "shared/ui",
+    "@apex/shared-ui/components": "shared/ui/frontend/components",
+    "@apex/workforce-leave": "platforms/workforce/leave/applications",
+    "@apex/workforce-leave/api": "platforms/workforce/leave/applications/frontend/api",
+    "@apex/workforce-calendar": "platforms/workforce/calendar/overview",
+    "@apex/workforce-teams": "platforms/workforce/teams/team-management",
+    "@apex/workforce-teams/api": "platforms/workforce/teams/team-management/frontend/api",
+    "@apex/workforce-teams/screens": "platforms/workforce/teams/team-management/frontend/screens",
+    "@apex/workforce-teams/components": "platforms/workforce/teams/team-management/frontend/components",
+    "@apex/shared-utilities": "shared/utilities",
+    "@apex/shared-utilities/use-debounce": "shared/utilities/use-debounce",
+    "@apex/shared-utilities/use-theme": "shared/utilities/use-theme",
+    "@apex/shared-utilities/download-screenshot": "shared/utilities/download-screenshot",
+    "@apex/shared-configuration": "shared/configuration",
+    "@apex/core-users": "platforms/core/users/administration",
+    "@apex/core-users/api": "platforms/core/users/administration/frontend/api",
+    "@apex/core-users/screens": "platforms/core/users/administration/frontend/screens",
+    "@apex/core-users-profiles": "platforms/core/users/profiles",
+    "@apex/core-users-profiles/screens": "platforms/core/users/profiles/frontend/screens",
+    "@apex/core-users-change-requests": "platforms/core/users/change-requests",
+    "@apex/core-users-change-requests/api": "platforms/core/users/change-requests/frontend/api",
+    "@apex/core-organization-departments": "platforms/core/organization/departments",
+    "@apex/core-organization-roles": "platforms/core/organization/roles",
+    "@apex/core-organization-roles/api": "platforms/core/organization/roles/frontend/api",
+    "@apex/core-organization-departments/api": "platforms/core/organization/departments/frontend/api",
+    "@apex/core-organization-departments/screens": "platforms/core/organization/departments/frontend/screens",
+    "@apex/core-identity": "platforms/core/identity/authentication",
+    "@apex/core-identity/api": "platforms/core/identity/authentication/frontend/api",
+    "@apex/system-public-site": "platforms/system/public-site",
+    "@apex/system-audit": "platforms/system/audit",
+    "@apex/system-audit/api": "platforms/system/audit/frontend/api",
+    "@apex/system-public-site/screens": "platforms/system/public-site/frontend/screens"
+  },
+
+  "sharedModulePublicEntry": {
+    "description": "Modules under shared/ that have migrated real code and therefore publish a public entry point. Anything outside the module may import the module root or its index file only — reaching into its internal frontend/, backend/, shared/ or tests/ folders is a boundary violation, exactly as for a platform component. Only modules listed here are enforced; the remaining shared/ folders are still Phase 0 scaffolds with nothing to protect.",
+    "modules": ["shared/auth", "shared/ui", "shared/utilities", "shared/configuration", "shared/remediation"]
+  },
+
+  "publicSubpaths": {
+    "description": "Entry points that are PUBLIC despite living under a component-internal folder, for things that must not travel through the component's root barrel. Two reasons arise in practice. (1) A CSS module re-exported through a JavaScript barrel changes position in the bundle graph and therefore its cascade order against other stylesheets applied to the same elements. (2) An HTTP API re-exported through the root barrel drags axios and the authenticated-client module into every consumer of that barrel, including screens that only want types or constants. Matching is on the ORIGINAL IMPORT SPECIFIER, not on the resolved path: several spellings can resolve to the same file, and only the canonical alias is public. '@apex/sales-crm-shared/api' passes; '@apex/sales-crm-shared/frontend/api/sales-crm-leads-api' addresses the same code through the component's internal folder and is REJECTED. Each entry maps the exact permitted specifier to the exact repository path it must resolve to — if the two disagree the import is rejected, so a drifting alias in frontend/tsconfig.json cannot silently widen this. Exact specifiers only: never a wildcard, never a directory prefix.",
+    "specifiers": {
+      "@apex/sales-crm-shared/styles/primitives.module.css": "platforms/business/sales-crm/shared/frontend/styles/primitives.module.css",
+      "@apex/sales-crm-shared/styles/dashboard.module.css": "platforms/business/sales-crm/shared/frontend/styles/dashboard.module.css",
+      "@apex/sales-crm-shared/components/Toast": "platforms/business/sales-crm/shared/frontend/components/Toast",
+      "@apex/sales-crm-shared/components/ExportModal": "platforms/business/sales-crm/shared/frontend/components/ExportModal",
+      "@apex/sales-crm-shared/components/Chart": "platforms/business/sales-crm/shared/frontend/components/Chart",
+      "@apex/sales-crm-shared/components/ConfirmModal": "platforms/business/sales-crm/shared/frontend/components/ConfirmModal",
+      "@apex/sales-crm-shell/components/PlannedPane": "platforms/business/sales-crm/shell/frontend/components/PlannedPane",
+      "@apex/sales-crm-shared/lib/database-data": "platforms/business/sales-crm/shared/frontend/lib/database-data",
+      "@apex/sales-crm-shared/lib/analytics-store": "platforms/business/sales-crm/shared/frontend/lib/analytics-store",
+      "@apex/sales-crm-shared/lib/dashboard-calculations": "platforms/business/sales-crm/shared/frontend/lib/dashboard-calculations",
+      "@apex/sales-crm-shared/lib/report-output": "platforms/business/sales-crm/shared/frontend/lib/report-output",
+      "@apex/sales-crm-shared/api": "platforms/business/sales-crm/shared/frontend/api",
+      "@apex/operations-projects/api": "platforms/operations/projects/project-management/frontend/api",
+      "@apex/operations-projects/screens/ProjectsScreen": "platforms/operations/projects/project-management/frontend/screens/ProjectsScreen",
+      "@apex/operations-projects/screens/ProjectDetailScreen": "platforms/operations/projects/project-management/frontend/screens/ProjectDetailScreen",
+      "@apex/operations-tickets-sla/components/OverdueTicker": "platforms/operations/tickets/sla/frontend/components/OverdueTicker",
+      "@apex/operations-tickets-lifecycle/api": "platforms/operations/tickets/lifecycle/frontend/api",
+      "@apex/operations-tickets-lifecycle/screens/KanbanScreen": "platforms/operations/tickets/lifecycle/frontend/screens/KanbanScreen",
+      "@apex/operations-tickets-lifecycle/components/ticket-row": "platforms/operations/tickets/lifecycle/frontend/components/ticket-row",
+      "@apex/operations-tickets-lifecycle/components/ticket-creation-gate": "platforms/operations/tickets/lifecycle/frontend/components/ticket-creation-gate",
+      "@apex/operations-tickets-lifecycle/components/default-ticket-quick": "platforms/operations/tickets/lifecycle/frontend/components/default-ticket-quick",
+      "@apex/operations-tickets-lifecycle/shared/ticket-creation-gate": "platforms/operations/tickets/lifecycle/shared/ticket-creation-gate",
+      "@apex/operations-tickets-lifecycle/shared/review-controls": "platforms/operations/tickets/lifecycle/shared/review-controls",
+      "@apex/operations-tickets-lifecycle/shared/review-workspace": "platforms/operations/tickets/lifecycle/shared/review-workspace",
+      "@apex/operations-tickets-lifecycle/components/active-review-banner": "platforms/operations/tickets/lifecycle/frontend/components/active-review-banner",
+      "@apex/operations-tickets-lifecycle/shared/ticket-vocabulary": "platforms/operations/tickets/lifecycle/shared/ticket-vocabulary",
+      "@apex/shared-remediation/api": "shared/remediation/frontend/remediation-api",
+      "@apex/shared-utilities/use-debounce": "shared/utilities/use-debounce",
+      "@apex/shared-utilities/use-theme": "shared/utilities/use-theme",
+      "@apex/shared-utilities/download-screenshot": "shared/utilities/download-screenshot",
+      "@apex/shared-ui/components/breadcrumb": "shared/ui/frontend/components/breadcrumb",
+      "@apex/shared-ui/components/empty-state": "shared/ui/frontend/components/empty-state",
+      "@apex/shared-ui/components/user-avatar": "shared/ui/frontend/components/user-avatar",
+      "@apex/shared-ui/components/staging-banner": "shared/ui/frontend/components/staging-banner",
+      "@apex/shared-ui/components/AnnouncementBroadcast": "shared/ui/frontend/components/AnnouncementBroadcast",
+      "@apex/shared-ui/components/CommandModal": "shared/ui/frontend/components/CommandModal",
+      "@apex/shared-ui/components/QuickActionPalette": "shared/ui/frontend/components/QuickActionPalette",
+      "@apex/shared-ui/components/CommandCard": "shared/ui/frontend/components/CommandCard",
+      "@apex/shared-ui/components/HoverPreview": "shared/ui/frontend/components/HoverPreview",
+      "@apex/shared-ui/components/KpiCapsuleStrip": "shared/ui/frontend/components/KpiCapsuleStrip",
+      "@apex/shared-ui/components/KpiCapsule": "shared/ui/frontend/components/KpiCapsule",
+      "@apex/shared-ui/components/skeleton": "shared/ui/frontend/components/skeleton",
+      "@apex/shared-ui/components/multi-select": "shared/ui/frontend/components/multi-select",
+      "@apex/shared-ui/components/status-badge": "shared/ui/frontend/components/status-badge",
+      "@apex/shared-ui/components/floating-mascot": "shared/ui/frontend/components/floating-mascot",
+      "@apex/shared-ui/components/mascot-signal": "shared/ui/frontend/components/mascot-signal",
+      "@apex/core-users/api": "platforms/core/users/administration/frontend/api",
+      "@apex/workforce-leave/api": "platforms/workforce/leave/applications/frontend/api",
+      "@apex/core-users-change-requests/api": "platforms/core/users/change-requests/frontend/api",
+      "@apex/intelligence-dashboard/api": "platforms/intelligence/dashboard/overview/frontend/api",
+      "@apex/intelligence-analytics/api": "platforms/intelligence/analytics/overview/frontend/api",
+      "@apex/workforce-teams/api": "platforms/workforce/teams/team-management/frontend/api",
+      "@apex/core-users/screens/UsersScreen": "platforms/core/users/administration/frontend/screens/UsersScreen",
+      "@apex/core-users/screens/UserDetailScreen": "platforms/core/users/administration/frontend/screens/UserDetailScreen",
+      "@apex/core-users-profiles/screens/ProfileScreen": "platforms/core/users/profiles/frontend/screens/ProfileScreen",
+      "@apex/core-users-profiles/screens/UserProfileScreen": "platforms/core/users/profiles/frontend/screens/UserProfileScreen",
+      "@apex/core-organization-departments/api": "platforms/core/organization/departments/frontend/api",
+      "@apex/core-organization-roles/api": "platforms/core/organization/roles/frontend/api",
+      "@apex/core-identity/api": "platforms/core/identity/authentication/frontend/api",
+      "@apex/system-audit/api": "platforms/system/audit/frontend/api",
+      "@apex/core-organization-departments/screens/DepartmentsScreen": "platforms/core/organization/departments/frontend/screens/DepartmentsScreen",
+      "@apex/core-organization-departments/screens/DepartmentDetailScreen": "platforms/core/organization/departments/frontend/screens/DepartmentDetailScreen",
+      "@apex/workforce-teams/screens/TeamsScreen": "platforms/workforce/teams/team-management/frontend/screens/TeamsScreen",
+      "@apex/workforce-teams/screens/TeamDetailScreen": "platforms/workforce/teams/team-management/frontend/screens/TeamDetailScreen",
+      "@apex/workforce-teams/components/DepartmentTeams": "platforms/workforce/teams/team-management/frontend/components/DepartmentTeams",
+      "@apex/system-public-site/screens/ApexLandingPage": "platforms/system/public-site/frontend/screens/ApexLandingPage",
+      "@apex/system-public-site/screens/PrivacyScreen": "platforms/system/public-site/frontend/screens/PrivacyScreen",
+      "@apex/system-public-site/screens/TermsScreen": "platforms/system/public-site/frontend/screens/TermsScreen"
+    }
+  },
+
+  "layers": {
+    "apps": {
+      "path": "apps",
+      "mayImport": ["platforms", "shared", "database"],
+      "mustNotImport": [],
+      "notes": "Composition shells only. No business rules. One app must not import another app's internals."
+    },
+    "platforms": {
+      "path": "platforms",
+      "mayImport": ["platforms", "shared", "database"],
+      "mustNotImport": ["apps"],
+      "notes": "Cross-component and cross-platform imports must use a public index entry point."
+    },
+    "shared": {
+      "path": "shared",
+      "mayImport": ["shared", "database"],
+      "mustNotImport": ["apps", "platforms"],
+      "notes": "Cross-cutting only. Importing a platform inverts the dependency graph."
+    },
+    "database": {
+      "path": "database",
+      "mayImport": ["database"],
+      "mustNotImport": ["apps", "platforms", "shared"],
+      "notes": "Bottom of the graph. Schema, migrations and the Prisma client import nothing internal."
+    }
+  },
+
+  "rules": [
+    {
+      "id": "frontend-no-backend",
+      "severity": "error",
+      "description": "Frontend code must not import backend code.",
+      "from": "**/frontend/**",
+      "forbiddenTargetSegments": ["backend"],
+      "rationale": "Server code must never reach the browser bundle."
+    },
+    {
+      "id": "backend-no-frontend",
+      "severity": "error",
+      "description": "Backend code must not import frontend code.",
+      "from": "**/backend/**",
+      "forbiddenTargetSegments": ["frontend"],
+      "rationale": "Server runtime must not depend on browser modules."
+    },
+    {
+      "id": "shared-no-platforms",
+      "severity": "error",
+      "description": "shared/ must not import apps/ or platforms/.",
+      "fromLayer": "shared",
+      "forbiddenLayers": ["apps", "platforms"],
+      "rationale": "shared/ is depended upon by platforms; importing back creates a cycle."
+    },
+    {
+      "id": "shared-no-legacy-frontend",
+      "severity": "error",
+      "description": "shared/ must not import the legacy frontend/ or backend/ roots.",
+      "fromLayer": "shared",
+      "forbiddenLayers": ["frontend", "backend"],
+      "rationale": "shared/ sits below every platform, so depending on legacy feature code inverts the graph exactly as importing a platform does. Unlike platforms/, there is no exemption mechanism: shared/ is new code with no migration history to carry, and shared/auth must stay importable from a Nest process where frontend/ does not exist. Reported as shared-no-legacy-frontend or shared-no-legacy-backend."
+    },
+    {
+      "id": "database-no-upper-layers",
+      "severity": "error",
+      "description": "database/ must not import apps/, platforms/ or shared/.",
+      "fromLayer": "database",
+      "forbiddenLayers": ["apps", "platforms", "shared"],
+      "rationale": "The Prisma client must be importable from every layer without a cycle."
+    },
+    {
+      "id": "platforms-no-apps",
+      "severity": "error",
+      "description": "platforms/ must not import apps/.",
+      "fromLayer": "platforms",
+      "forbiddenLayers": ["apps"],
+      "rationale": "Apps compose platforms, never the reverse."
+    },
+    {
+      "id": "app-internal-isolation",
+      "severity": "error",
+      "description": "An app must not import another app's internal files.",
+      "scope": "apps",
+      "rationale": "Apps are independent composition shells."
+    },
+    {
+      "id": "component-public-entry",
+      "severity": "error",
+      "description": "Cross-component imports must target a component's public entry point, not its internal frontend/, backend/, shared/ or tests/ folders.",
+      "scope": "platforms",
+      "internalSegments": ["frontend", "backend", "shared", "tests"],
+      "componentDepth": 3,
+      "rationale": "A component's internals are private; only index.ts is public."
+    }
+  ],
+
+  "legacyFrontendImports": {
+    "description": "platforms/** importing frontend/** is FORBIDDEN by default. Migration phases may carry a narrow, temporary, per-component exemption listed below. Each entry names exactly one source component and an explicit allowlist of destination paths. platforms/** -> backend/** has no exemption mechanism and is always forbidden.",
+    "defaultRule": "forbidden",
+    "exceptions": [
+      {
+        "id": "DEBT-P7-CORE-IDENTITY-AUTH-STORE",
+        "status": "temporary",
+        "introducedIn": "Core Identity authentication adapter",
+        "removalPhase": "Phase 8 (auth store relocation, staging-validated)",
+        "from": "platforms/core/identity/authentication/frontend/state/auth-store.adapter.ts",
+        "allowedTargets": ["frontend/store/auth.store.ts"],
+        "reason": "The adapter re-exports the existing Zustand store so platform components consume authentication state through a component boundary instead of importing frontend/store/ directly. The store itself was deliberately NOT moved: 29 legacy consumers still import it, the repository has no frontend test covering login, logout, hydration or the 401 path, and frontend/app/(dashboard)/layout.tsx records that redirecting while hasHydrated is false is what logged users out on every refresh. The store also has an implicit localStorage contract with shared/auth that no import expresses - auth.store writes apex_token and clears apex_token plus apexMode on logout, while the authenticated client reads apex_token per request and on 401 clears apex_token and the apex-auth persist key before hard-navigating to /login?expired=true. This exemption names exactly one file so no sibling can reuse it.",
+        "removalConditions": [
+          "The 27 remaining legacy consumers migrate to @apex/core-identity (29 at introduction; core/users/profiles took its 2 out of frontend/ when its screens moved)",
+          "auth.store.ts moves byte-identical into platforms/core/identity/authentication/frontend/state/",
+          "Staging validates login, refresh-hydration, logout, expired-token 401 redirect and the nexus_* key migration"
+        ]
+      },
+      {
+        "id": "DEBT-P14-SYSTEM-AUDIT-LEGACY-FRONTEND",
+        "status": "temporary",
+        "introducedIn": "System Audit frontend compartmentalisation",
+        "removalPhase": "Per-target: see removalConditions",
+        "from": "platforms/system/audit/frontend/",
+        "allowedTargets": ["frontend/lib/company-date.ts"],
+        "reason": "The activity log now carries ONE legacy import. eventsApi was discharged: it moved into this component as platforms/system/audit/frontend/api/events-api.ts and publishes as @apex/system-audit/api, so the screen reaches it relatively and the lib/api.ts target was removed from this allowlist. What remains is company-date.ts, which supplies getCompanyNow, getCompanyTodayStart and getCompanyStartOfDay - the central company business-date source shared with the scheduler and attendance surfaces, so it is emphatically NOT audit-owned and must become a published contract rather than move here. Owning the event READ adapter confers no ownership of event PRODUCTION: tickets, projects, workday, leave, auth, settings, users, comments and sales all emit through EventLoggerService and keep their own events. Authentication was NOT carried over: the screen reads useAuthStore through @apex/core-identity. The screen is read-only - it declares no mutation - so this exemption covers date formatting only.",
+        "removalConditions": [
+          "frontend/lib/company-date.ts: the company business-date helpers become a published shared contract consumed by audit, scheduler and attendance alike"
+        ]
+      },
+      {
+        "id": "DEBT-P6-CORE-USERS-LEGACY-FRONTEND",
+        "status": "temporary",
+        "introducedIn": "Core Users administration frontend compartmentalisation",
+        "removalPhase": "Per-target: see removalConditions",
+        "from": "platforms/core/users/administration/frontend/",
+        "allowedTargets": [
+          "frontend/lib/api.ts"
+        ],
+        "reason": "The two admin screens moved verbatim and carry legacy imports across three targets. None is Core Users-owned: lib/api.ts holds application-wide API groups (usersApi, rolesApi, departmentsApi, ticketsApi, leaveApi, projectsApi, workdayApi, dashboardApi); lib/utils.ts supplies the ticket-owned STATUS_COLORS and PRIORITY_COLORS used to render a user's ticket list; auth.store.ts is the application-wide identity store. Note this component administers users but does NOT own identity - the auth store belongs to core/identity, and moving it here would invert that. Both screens already consume cn/formatDate/getInitials from @apex/shared-utilities, so that coupling is already retired.",
+        "removalConditions": [
+          "frontend/lib/utils.ts: STATUS_COLORS and PRIORITY_COLORS move with operations/tickets",
+          "frontend/lib/api.ts: usersApi becomes a Core Users-owned adapter once an app-wide API layer is compartmentalised"
+        ]
+      },
+      {
+        "id": "DEBT-P4-DASHBOARD-LEGACY-FRONTEND",
+        "status": "temporary",
+        "introducedIn": "Intelligence Dashboard frontend compartmentalisation",
+        "removalPhase": "Per-target: see removalConditions",
+        "from": "platforms/intelligence/dashboard/overview/frontend/",
+        "allowedTargets": [
+          "frontend/lib/api.ts",
+          "frontend/lib/company-date.ts",
+          "frontend/components/workday/"
+        ],
+        "reason": "The dashboard screen and its eight widgets moved verbatim and carry legacy imports across six target groups. None is dashboard-owned: lib/api.ts holds application-wide API groups (ticketsApi, dashboardApi, changeRequestsApi); lib/utils.ts and lib/company-date.ts are broad shared helpers; auth.store.ts is the application-wide identity store; components/workday/ (WorkdayBar, WorkdayHistoryStrip) belongs to workforce/attendance and is explicitly out of scope for this phase. Moving any of them would restructure unrelated shared code or touch the attendance engine.",
+        "removalConditions": [
+          "frontend/components/workday/: workforce/attendance is compartmentalised and its bar is consumed through a public entry",
+          "frontend/lib/company-date.ts: migrates to shared/time per D1",
+          "frontend/lib/api.ts: dashboardApi becomes dashboard-owned once an app-wide API layer is compartmentalised"
+        ]
+      }
+    ]
+  },
+
+  "publicEntryPoints": {
+    "filenames": ["index.ts", "index.tsx", "index.js", "index.mjs"],
+    "componentPathPattern": "platforms/<platform>/<module>/<component>",
+    "notes": "A cross-component import may address the component directory itself or its index file, but must not address a path inside it."
+  },
+
+  "scan": {
+    "extensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
+    "ignoreDirectories": [
+      "node_modules",
+      "dist",
+      "build",
+      ".next",
+      "coverage",
+      "__fixtures__",
+      "fixtures",
+      ".git"
+    ],
+    "ignoreFilePatterns": [".d.ts"]
+  }
+}
